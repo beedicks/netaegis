@@ -4,6 +4,7 @@ import platform
 import socket
 import csv
 import os
+import sys
 from datetime import datetime
 import psutil
 import ipaddress
@@ -55,11 +56,20 @@ def port_scan(ip):
             pass
     return open_ports
 
+# Get base path depending on if running as script or PyInstaller exe
+def get_base_path():
+    if getattr(sys, 'frozen', False):
+        # Running as PyInstaller bundle (.exe)
+        return os.path.dirname(sys.executable)
+    else:
+        # Running as a normal Python script
+        return os.path.dirname(os.path.abspath(__file__))
+
 # Export results to CSV in USB folder/make new folder if not available #
 def export_results(devices):
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    script_dir = os.path.dirname(os.path.abspath(__file__))
-    directory = os.path.join(script_dir, "scan_results")
+    base_path = get_base_path()
+    directory = os.path.join(base_path, "scan_results")
     if not os.path.exists(directory):
         os.makedirs(directory)
 
@@ -93,6 +103,16 @@ def get_active_networks():
 def get_network_range(ip):
     network = ipaddress.IPv4Network(ip + '/24', strict=False)
     return str(network)
+
+# Prompt to hide SSID #
+def ssid_prompt():
+    print("\n[-?-] Hiding your SSID can improve privacy by making your network less visible to people scanning for open or nearby Wi-Fi networks. This won't stop determined attackers, but can help mitigate the threat by removing your network name from the list of available networks.")
+    hide_ssid_choice = input("Would you like to hide your SSID now? (Y/N): ").strip().lower()
+    if hide_ssid_choice == "y":
+        print("[-*-] Hiding SSID... [-*-]")
+        hide_ssid()
+    else:
+        print("[-*-] Skipping SSID hiding. [-*-]")
 
 # Main function when executing directly, scan/report/hide SSID prompt #
 def main():
@@ -159,15 +179,6 @@ def main():
         print("[-*-] Skipping export. [-*-]")
 
     ssid_prompt()
-
-def ssid_prompt():
-    print("\n[-?-] Hiding your SSID can improve privacy by making your network less visible to people scanning for open or nearby Wi-Fi networks. This won't stop determined attackers, but can help mitigate the threat by removing your network name from the list of available networks.")
-    hide_ssid_choice = input("Would you like to hide your SSID now? (Y/N): ").strip().lower()
-    if hide_ssid_choice == "y":
-        print("[-*-] Hiding SSID... [-*-]")
-        hide_ssid()
-    else:
-        print("[-*-] Skipping SSID hiding. [-*-]")
 
 if __name__ == "__main__":
     main()
