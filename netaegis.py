@@ -18,16 +18,16 @@ def hide_ssid():
     try:
         if os_type == "linux" or os_type == "darwin": 
             subprocess.run(["nmcli", "radio", "wifi", "off"], check=True)
-            print("[+] SSID broadcast disabled (Linux/macOS)")
+            print("[-*-] SSID broadcast disabled (Linux/macOS) [-*-]")
         elif os_type == "windows":
             subprocess.run(["netsh", "wlan", "set", "hostednetwork", "mode=disallow"], check=True)
-            print("[+] SSID broadcast disabled (Windows)")
+            print("[-*-] SSID broadcast disabled (Windows) [-*-]")
         else:
-            print("[!] Unsupported OS.")
+            print("[-!-] Unsupported OS. [-!-]")
     except subprocess.CalledProcessError as x:
-        print(f"[!] Error disabling SSID: {x}")
+        print(f"[-!-] Error disabling SSID: {x} [-!-]")
 
-# ARP scan for active hosts #
+# ARP scan for any active hosts #
 def scan_network(ip_range):
     arp_request = scapy.ARP(pdst=ip_range)
     broadcast = scapy.Ether(dst="ff:ff:ff:ff:ff:ff")
@@ -39,7 +39,7 @@ def scan_network(ip_range):
         devices.append({"ip": element[1].psrc, "mac": element[1].hwsrc})
     return devices
 
-# Scan only common ports on a target IP using socket #
+# Common port scan within target IP range using socket #
 def port_scan(ip):
     common_ports = [21, 22, 23, 25, 53, 80, 110, 135, 139, 143, 443, 445, 993, 995, 1723, 3306, 3389, 5900, 8080]
     open_ports = []
@@ -55,7 +55,7 @@ def port_scan(ip):
             pass
     return open_ports
 
-# Export scan results to CSV in USB folder #
+# Export results to CSV in USB folder/make new folder if not available #
 def export_results(devices):
     timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     script_dir = os.path.dirname(os.path.abspath(__file__))
@@ -77,9 +77,9 @@ def export_results(devices):
                 threat = "Potential remote access vulnerability"
             writer.writerow([ip, mac, port_str, threat])
 
-    print(f"[+] Results saved to: {os.path.abspath(filename)}")
+    print(f"[-*-] Results saved to: {os.path.abspath(filename)} [-*-]")
 
-# Get active network interfaces and their IPv4 addresses #
+# Get active network interfaces and connected IP addresses #
 def get_active_networks():
     interfaces = psutil.net_if_addrs()
     active_networks = {}
@@ -89,33 +89,33 @@ def get_active_networks():
                 active_networks[interface_name] = addr.address
     return active_networks
 
-# Get subnet for an IP address assuming /24 mask #
+# Get subnet information #
 def get_network_range(ip):
     network = ipaddress.IPv4Network(ip + '/24', strict=False)
     return str(network)
 
-# Main function to execute scanning and optional SSID hiding #
+# Main function when executing directly, scan/report/hide SSID prompt #
 def main():
-    print(f"\n[+] Scan started at: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+    print(f"\n[-*-] Scan started: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')} [-*-]\n")
     active_networks = get_active_networks()
     if not active_networks:
-        print("[!] No active network interfaces detected. Please enter network range manually.")
+        print("[-!-] No active network interfaces detected. Please enter range manually. [-!-]")
         ip_range = input("Enter network range (e.g., 192.168.1.0/24): ")
     else:
-        print("[+] Detected active network interfaces:")
+        print("[-*-] Detected active network interfaces: [-*-]")
         for i, (iface, ip) in enumerate(active_networks.items(), 1):
             print(f"{i}. Interface: {iface} | IP: {ip} | Network range: {get_network_range(ip)}")
 
-        choice = input(f"Select the interface to scan (1-{len(active_networks)}), or press Enter to scan all: ").strip()
+        choice = input(f"\nSelect which interface to scan (1-{len(active_networks)}), or press Enter to scan them all: ").strip()
         if choice.isdigit() and 1 <= int(choice) <= len(active_networks):
             iface = list(active_networks.items())[int(choice) - 1]
             ip_range = get_network_range(iface[1])
         else:
-            print("[+] Scanning all detected networks sequentially.")
+            print("[-*-] Scanning all detected networks in sequence. [-*-]")
             all_devices = []
             for iface, ip in active_networks.items():
                 current_range = get_network_range(ip)
-                print(f"[+] Scanning network range {current_range} on interface {iface}...")
+                print(f"[-*-] Scanning range {current_range} on interface {iface}... [-*-]")
                 devices = scan_network(current_range)
                 for device in devices:
                     print(f"Host: {device['ip']} | MAC: {device['mac']}")
@@ -125,19 +125,19 @@ def main():
                     if open_ports:
                         print(f"Open ports on {device['ip']}: {open_ports}")
                         if 22 in open_ports or 3389 in open_ports:
-                            print("[!] Warning: Remote access port is open. This can be a vulnerability.")
+                            print("[-!-] Warning: Remote access port is open. This can be a vulnerability. [-!-]")
                     else:
                         print("No open ports found.")
                 all_devices.extend(devices)
-            export = input("Would you like to export the results to CSV? (Y/N): ").strip().lower()
+            export = input("Would you like to export the results to a CSV? (Y/N): ").strip().lower()
             if export == "y":
                 export_results(all_devices)
             else:
-                print("[+] Export skipped.")
+                print("[-*-] Skipping export. [-*-]")
             ssid_prompt()
             return
 
-    print(f"[+] Scanning network: {ip_range}")
+    print(f"[-*-] Scanning network: {ip_range} [-*-]")
     devices = scan_network(ip_range)
 
     for device in devices:
@@ -148,26 +148,26 @@ def main():
         if open_ports:
             print(f"Open ports on {device['ip']}: {open_ports}")
             if 22 in open_ports or 3389 in open_ports:
-                print("[!] Warning: Remote access port is open. This can be a vulnerability.")
+                print("[-!-] Warning: Remote access port is open. This can be a vulnerability. [-!-]")
         else:
             print("No open ports found.")
 
-    export = input("Would you like to export the results to CSV? (Y/N): ").strip().lower()
+    export = input("Would you like to export the results to a CSV? (Y/N): ").strip().lower()
     if export == "y":
         export_results(devices)
     else:
-        print("[+] Export skipped.")
+        print("[-*-] Skipping export. [-*-]")
 
     ssid_prompt()
 
 def ssid_prompt():
-    print("\n[?] Hiding your SSID can improve privacy by making your network less visible to people scanning for open or nearby Wi-Fi networks. This won't stop determined attackers but can reduce opportunistic connections.")
+    print("\n[-?-] Hiding your SSID can improve privacy by making your network less visible to people scanning for open or nearby Wi-Fi networks. This won't stop determined attackers, but can help mitigate the threat by removing your network name from the list of available networks.")
     hide_ssid_choice = input("Would you like to hide your SSID now? (Y/N): ").strip().lower()
     if hide_ssid_choice == "y":
-        print("[+] Hiding SSID...")
+        print("[-*-] Hiding SSID... [-*-]")
         hide_ssid()
     else:
-        print("[+] Skipping SSID hiding.")
+        print("[-*-] Skipping SSID hiding. [-*-]")
 
 if __name__ == "__main__":
     main()
