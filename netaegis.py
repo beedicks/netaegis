@@ -46,7 +46,7 @@ def port_scan(ip):
     for port in common_ports:
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(0.2)  # Reduced timeout for snappier scans
+            sock.settimeout(0.2)
             result = sock.connect_ex((ip, port))
             if result == 0:
                 open_ports.append(port)
@@ -55,10 +55,9 @@ def port_scan(ip):
             pass
     return open_ports
 
-# Determine base path for export - USB drive root or fallback to script dir #
+# Determine path for exported CSV #
 def get_base_path():
     try:
-        # If running from a PyInstaller bundle
         if hasattr(sys, '_MEIPASS'):
             base_path = os.path.dirname(sys.executable)
         else:
@@ -85,7 +84,6 @@ def export_results(devices):
             ports = device.get('ports', [])
             port_str = ", ".join(map(str, ports))
 
-            # Improved threat logic
             threat_notes = []
             if 22 in ports:
                 threat_notes.append("SSH port open – check for weak credentials")
@@ -113,7 +111,7 @@ def get_active_networks():
                 active_networks[interface_name] = addr.address
     return active_networks
 
-# Get subnet information #
+# Get subnet information, assuming /24 network #
 def get_network_range(ip):
     network = ipaddress.IPv4Network(ip + '/24', strict=False)
     return str(network)
