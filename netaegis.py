@@ -4,7 +4,6 @@ import platform
 import socket
 import csv
 import os
-import sys
 from datetime import datetime
 import psutil
 import ipaddress
@@ -17,7 +16,7 @@ def get_os():
 def hide_ssid():
     os_type = get_os()
     try:
-        if os_type == "linux" or os_type == "darwin": 
+        if os_type == "linux" or os_type == "darwin":
             subprocess.run(["nmcli", "radio", "wifi", "off"], check=True)
             print("[-*-] SSID broadcast disabled (Linux/macOS) [-*-]")
         elif os_type == "windows":
@@ -47,7 +46,7 @@ def port_scan(ip):
     for port in common_ports:
         try:
             sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(0.5)
+            sock.settimeout(0.2)  # Reduced timeout for snappier scans
             result = sock.connect_ex((ip, port))
             if result == 0:
                 open_ports.append(port)
@@ -56,14 +55,17 @@ def port_scan(ip):
             pass
     return open_ports
 
-# Get base path depending on if running as script or PyInstaller exe
+# Determine base path for export - USB drive root or fallback to script dir #
 def get_base_path():
-    if getattr(sys, 'frozen', False):
-        # Running as PyInstaller bundle (.exe)
-        return os.path.dirname(sys.executable)
-    else:
-        # Running as a normal Python script
-        return os.path.dirname(os.path.abspath(__file__))
+    try:
+        # If running from a PyInstaller bundle
+        if hasattr(sys, '_MEIPASS'):
+            base_path = os.path.dirname(sys.executable)
+        else:
+            base_path = os.path.dirname(os.path.abspath(__file__))
+    except Exception:
+        base_path = os.path.dirname(os.path.abspath(__file__))
+    return base_path
 
 # Export results to CSV in USB folder/make new folder if not available #
 def export_results(devices):
@@ -82,9 +84,21 @@ def export_results(devices):
             mac = device['mac']
             ports = device.get('ports', [])
             port_str = ", ".join(map(str, ports))
-            threat = ""
-            if 22 in ports or 3389 in ports:
-                threat = "Potential remote access vulnerability"
+
+            # Improved threat logic
+            threat_notes = []
+            if 22 in ports:
+                threat_notes.append("SSH port open – check for weak credentials")
+            if 23 in ports:
+                threat_notes.append("Telnet open – insecure protocol")
+            if 3389 in ports:
+                threat_notes.append("RDP open – remote desktop access")
+            if 445 in ports:
+                threat_notes.append("SMB port open – possible exploit risk")
+            if not ports:
+                threat_notes.append("No common vulnerable ports detected")
+
+            threat = "; ".join(threat_notes)
             writer.writerow([ip, mac, port_str, threat])
 
     print(f"[-*-] Results saved to: {os.path.abspath(filename)} [-*-]")
@@ -104,7 +118,7 @@ def get_network_range(ip):
     network = ipaddress.IPv4Network(ip + '/24', strict=False)
     return str(network)
 
-# Prompt to hide SSID #
+# Prompt for SSID hiding #
 def ssid_prompt():
     print("\n[-?-] Hiding your SSID can improve privacy by making your network less visible to people scanning for open or nearby Wi-Fi networks. This won't stop determined attackers, but can help mitigate the threat by removing your network name from the list of available networks.")
     hide_ssid_choice = input("Would you like to hide your SSID now? (Y/N): ").strip().lower()
@@ -181,4 +195,5 @@ def main():
     ssid_prompt()
 
 if __name__ == "__main__":
+    import sys
     main()
