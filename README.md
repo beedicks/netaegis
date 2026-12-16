@@ -1,5 +1,7 @@
 # NetAegis
 
+[![Python checks](https://github.com/beedicks/netaegis/actions/workflows/python-check.yml/badge.svg)](https://github.com/beedicks/netaegis/actions/workflows/python-check.yml) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 A lightweight, portable network and vulnerability scanner written in Python. NetAegis runs from a USB drive with no installation, finds devices on the local network, checks them for commonly exploited open ports, and writes a timestamped CSV report with threat notes.
 
 Built for small businesses, independent sysadmins and security-minded users who need a quick network audit without expensive or complex tools.
